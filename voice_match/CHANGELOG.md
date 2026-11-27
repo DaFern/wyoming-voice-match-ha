@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.8
+
+- Add privacy-safe recognition failure reasons to distinguish speaker rejection,
+  empty transcription, invalid audio, timeouts and unavailable workers.
+- Log fixed categories only, without audio, transcripts, voice identities or
+  biometric scores. Keep filtering, thresholds and permissions unchanged.
+- Preserve existing pairing and enrolled voices; no re-enrolment or Core update
+  is required. The app must be updated/rebuilt to activate these diagnostics.
+
 ## 0.4.7
 
 - Assess recognised identity separately from the speech filter's early acceptance

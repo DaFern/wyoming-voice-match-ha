@@ -10,7 +10,7 @@ guarantee TV/background removal, authenticate people or fix phone end-of-speech 
 
 | Component | Purpose | Requirements |
 | --- | --- | --- |
-| Wyoming Voice Match app | Filtering, voice profiles, learning storage and paired endpoints | Add-on baseline **0.4.7**; amd64 HAOS; locally built image |
+| Wyoming Voice Match app | Filtering, voice profiles, learning storage and paired endpoints | Add-on baseline **0.4.8**; amd64 HAOS; locally built image |
 | [Codex Multi Assist](https://github.com/DaFern/ha-codex-multi-assist) | One custom integration with independent Codex assistants and Voice Match learning entries | Source **0.7.0** plus exact commit; Codex HA 2026.6+, learning/direct Voice Match HA 2026.10+ |
 | Ordinary Wyoming Whisper | Transcribes filtered speech and learning control turns | Existing working service |
 | Piper or supported TTS | Assistant replies and learning prompts | Existing working service |
