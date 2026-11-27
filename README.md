@@ -89,6 +89,12 @@ Quiet/overlapping/unknown speakers, TV, playback echo, CPU latency and phone VAD
 continued testing. Voiceprints/recordings are biometric data: obtain consent,
 restrict access and protect backups. Deletion does not erase old backups.
 
+Development-only recognition diagnostics now distinguish speaker rejection,
+empty upstream transcription, invalid audio, timeout and unavailable workers
+using fixed reason codes. They log no audio, transcripts, identities or biometric
+scores and do not change filtering. They are not active until the app is rebuilt
+and deployed; see [operations](voice_match/DOCS.md#recognition-diagnostics).
+
 See [operations and rollback](voice_match/DOCS.md), [tests and remaining acceptance](docs/TESTING.md),
 [upstream packaging](docs/UPSTREAM.md) and [open issues](https://github.com/DaFern/wyoming-voice-match-ha/issues).
 Source versions alone do not identify installed builds; record exact revisions.

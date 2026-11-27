@@ -35,6 +35,15 @@ require the built image; local outside-image skips do not replace those checks.
 
 ## Coverage
 
+The source-only recognition diagnostic update adds synthetic tests for fixed
+worker/gateway categories, unchanged rejection/forwarding/transcript behaviour,
+per-request reset, production privacy-filter visibility and absence of speech,
+identity, score or exception contents in the new messages. No live audio,
+production voiceprints or actual Whisper are used. App rebuild/deployment and
+physical failure classification remain unapproved and untested.
+The updated full local suite passed **235 tests with four built-image skips**.
+Targeted Ruff correctness checks (`F,E9`) and `git diff --check` passed.
+
 - Management: current version/link contracts, own-profile creation, CSRF/current
   role, one-profile uniqueness, concurrent/lost responses, admin separation and
   account changes. Production-JS fixtures cover confirmation, no automatic mutation

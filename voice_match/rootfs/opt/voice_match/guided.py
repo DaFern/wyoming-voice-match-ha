@@ -449,19 +449,32 @@ class Gateway(AsyncEventHandler):
                 self.audio.extend(chunk.audio)
         elif AudioStop.is_type(event.type):
             text = ""
+            reason = "worker_not_ready"
             valid = self.valid and len(self.audio) % 2 == 0 and self.epoch == self.runtime.epoch
+            if not valid:
+                reason = "invalid_audio"
             self.valid = False
             # Ordinary STT is never an enrolment source, even while learning.
             if valid and self.runtime.worker.status == "ready":
                 try:
                     text = await asyncio.wait_for(self.transcribe(), 40)
+                    reason = "transcribed" if text else "worker_empty"
                     if self.personalized:
                         text = self.runtime.connector.wrap(text, self.match, self.runtime.store.profiles)
-                except (OSError, asyncio.TimeoutError, PacketError):
+                        if not text and reason == "transcribed":
+                            reason = "personalization_unavailable"
+                except asyncio.TimeoutError:
+                    reason = "gateway_timeout"
+                    LOG.warning("Voice engine unavailable; no unverified audio was forwarded")
+                except (OSError, PacketError):
+                    reason = "worker_unavailable"
                     LOG.warning("Voice engine unavailable; no unverified audio was forwarded")
             self.audio.clear()
             if self.runtime.epoch != self.epoch:
                 text = ""
+                reason = "generation_changed"
+            LOG.info("Voice Match gateway: result=%s reason=%s",
+                     "text" if text else "no_text", reason)
             await self.write_event(Transcript(text=text).event())
         return True
 

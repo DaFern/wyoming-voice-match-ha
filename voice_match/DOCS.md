@@ -17,6 +17,30 @@ must be updated together. Legacy v1 packets remain readable for compatibility bu
 do not authorize recognized-voice actions or tools; no deployment is implied by
 these development docs.
 
+## Recognition diagnostics
+
+The source-only diagnostic update emits fixed categories even with the normal
+privacy log filter enabled. No debug mode is needed. These messages contain no
+audio, transcripts, profile names/IDs, keys, similarity scores or thresholds.
+They do not change the acoustic filter, forwarding decisions, enrolment or
+Jarvis permissions.
+
+- `Voice Match capture`: `speaker_rejected` means verification rejected the
+  request before any upstream ASR call; `asr_empty` means ASR was called but
+  returned no text (including upstream errors that the pinned engine masks as
+  empty text); `asr_timeout` identifies the wrapper's 30-second timeout.
+- Other capture categories: `transcribed`, `invalid_audio`, `empty_audio`,
+  `no_result` (insufficient evidence to classify further).
+- `Voice Match gateway`: `worker_not_ready`, `invalid_audio`, `gateway_timeout`,
+  `worker_unavailable`, `generation_changed`, `worker_empty`, `transcribed`,
+  or `personalization_unavailable`. `worker_empty` alone cannot identify a
+  speaker rejection; correlate its timestamp with the worker capture message.
+
+This diagnostic update is not installed merely by editing the checkout. It
+requires a separately approved app rebuild/deployment and app restart, not a
+Home Assistant Core restart. Existing `empty_transcript` logs cannot be
+retroactively classified. No audio is saved for these diagnostics.
+
 ## Before installing
 
 This is an experimental wrapper for upstream Wyoming Voice Match v1.9.1, not

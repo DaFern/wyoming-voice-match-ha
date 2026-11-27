@@ -42,6 +42,24 @@ def match_metadata(result):
 def bounded_handler(base):
     class BoundedHandler(base):
         async def write_event(self, event):
+            if Transcript.is_type(event.type):
+                text_present = bool(Transcript.from_event(event).text)
+                reason = getattr(self, "_diagnostic_reason", None)
+                tap = getattr(self, "_speaker_tap", None)
+                if text_present:
+                    reason = "transcribed"
+                elif reason is None:
+                    if getattr(self, "_asr_forwarded", False):
+                        reason = "asr_empty"
+                    elif tap is not None and tap.result is not None and not tap.result.is_match:
+                        reason = "speaker_rejected"
+                    elif not getattr(self, "_audio_buffer", b""):
+                        reason = "empty_audio"
+                    else:
+                        reason = "no_result"
+                # Fixed categories only: no transcript, voice ID, scores or PCM.
+                _LOGGER.info("Voice Match capture: result=%s reason=%s",
+                             "text" if text_present else "no_text", reason)
             if Transcript.is_type(event.type) and getattr(self, "_speaker_tap", None):
                 # Only the private loopback worker emits this extension. The
                 # ordinary external STT endpoint never forwards it to HA.
@@ -63,6 +81,8 @@ def bounded_handler(base):
 
         async def handle_event(self, event):
             if AudioStart.is_type(event.type):
+                self._diagnostic_reason = None
+                self._asr_forwarded = False
                 self._assess_identity = event.data.get("voice_match_identity") == IDENTITY_MODE
                 self._identity_metadata = None
                 verifier = getattr(self, "verifier", None)
@@ -88,12 +108,14 @@ def bounded_handler(base):
             if AudioStop.is_type(event.type) and (
                 not getattr(self, "_valid_format", False) or len(self._audio_buffer) % 2
             ):
+                self._diagnostic_reason = "invalid_audio"
                 _LOGGER.warning("Audio rejected: requires mono 16 kHz/16-bit PCM, at most 60 seconds")
                 await self.write_event(Transcript(text="").event())
                 return True
             return await super().handle_event(event)
 
         async def _forward_to_upstream(self, audio_bytes):
+            self._asr_forwarded = True
             tap = getattr(self, "_speaker_tap", None)
             if getattr(self, "_assess_identity", False) and tap is not None and tap.result is not None:
                 # Filter acceptance/extraction is already decided. Score the exact
@@ -106,6 +128,7 @@ def bounded_handler(base):
             try:
                 return await asyncio.wait_for(super()._forward_to_upstream(audio_bytes), timeout=30)
             except asyncio.TimeoutError:
+                self._diagnostic_reason = "asr_timeout"
                 _LOGGER.error("Upstream Whisper did not respond within 30 seconds")
                 return ""
 
