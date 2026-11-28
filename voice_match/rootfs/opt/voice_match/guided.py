@@ -486,6 +486,10 @@ class Gateway(AsyncEventHandler):
             start = AudioStart(rate=16000, width=2, channels=1).event()
             if identity_requested:
                 start.data["voice_match_identity"] = IDENTITY_MODE
+                if getattr(self.runtime, "options", {}).get("transcribe_unmatched") is True:
+                    start.data["voice_match_transcribe_unmatched"] = True
+                if self.runtime.options.get("transcribe_unmatched", False) is True:
+                    start.data["voice_match_transcribe_unmatched"] = True
             await client.write_event(start)
             for offset in range(0, len(self.audio), 3200):
                 await client.write_event(AudioChunk(audio=bytes(self.audio[offset:offset + 3200]), rate=16000, width=2, channels=1).event())

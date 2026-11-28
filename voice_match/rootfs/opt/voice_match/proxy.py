@@ -84,6 +84,15 @@ def bounded_handler(base):
                 self._diagnostic_reason = None
                 self._asr_forwarded = False
                 self._assess_identity = event.data.get("voice_match_identity") == IDENTITY_MODE
+                if not hasattr(self, "_default_require_match"):
+                    self._default_require_match = getattr(self, "require_speaker_match", True)
+                # Only the private personalised gateway may request neutral ASR.
+                # This is not a speaker identity or an action permission.
+                self.require_speaker_match = (
+                    False if self._assess_identity
+                    and event.data.get("voice_match_transcribe_unmatched") is True
+                    else self._default_require_match
+                )
                 self._identity_metadata = None
                 verifier = getattr(self, "verifier", None)
                 if verifier is not None:

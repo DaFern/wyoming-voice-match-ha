@@ -187,7 +187,9 @@ HAS_GATEWAY = all(importlib.util.find_spec(name) is not None
 
 @unittest.skipUnless(HAS_GATEWAY, "Requires Wyoming/aiohttp/numpy for gateway transport")
 class IdentityGatewayTests(unittest.IsolatedAsyncioTestCase):
-    async def transcribe(self, *, personalized=True, enabled=True, mode=IDENTITY_MODE):
+    async def transcribe(
+        self, *, personalized=True, enabled=True, mode=IDENTITY_MODE, transcribe_unmatched=False,
+    ):
         from guided import Gateway
         from wyoming.asr import Transcript
         from wyoming.info import Info
@@ -208,7 +210,10 @@ class IdentityGatewayTests(unittest.IsolatedAsyncioTestCase):
             async def read_event(self):
                 return reply
 
-        runtime = SimpleNamespace(connector=SimpleNamespace(config={"enabled": enabled}))
+        runtime = SimpleNamespace(
+            connector=SimpleNamespace(config={"enabled": enabled}),
+            options={"transcribe_unmatched": transcribe_unmatched},
+        )
         handler = Gateway(runtime, Info(), None, None, personalized=personalized)
         handler.audio.extend(b"\x01\x00" * 160)
         handler.match = {"speaker": "stale"}
@@ -240,6 +245,20 @@ class IdentityGatewayTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(results[0][0].match["speaker"], "alice")
         self.assertIsNone(results[1][0].match)
 
+    async def test_neutral_transcription_is_explicit_and_personalised_only(self):
+        for personal, enabled, opted_in in (
+            (True, True, True), (True, True, False), (False, True, True), (True, False, True),
+        ):
+            with self.subTest(personal=personal, enabled=enabled, opted_in=opted_in):
+                _handler, events = await self.transcribe(
+                    personalized=personal, enabled=enabled, transcribe_unmatched=opted_in,
+                )
+                start = next(event for event in events if event.type == "audio-start")
+                self.assertEqual(
+                    start.data.get("voice_match_transcribe_unmatched") is True,
+                    personal and enabled and opted_in,
+                )
+
 
 @unittest.skipUnless(HAS_GATEWAY, "Requires Wyoming for proxy protocol")
 class IdentityProxyTests(unittest.IsolatedAsyncioTestCase):
@@ -266,7 +285,9 @@ class IdentityProxyTests(unittest.IsolatedAsyncioTestCase):
                     self._audio_buffer = b""
                 elif AudioStop.is_type(event.type):
                     result = self.verifier.verify(self._audio_buffer, 16000)
-                    text = await self._forward_to_upstream(self.forward_audio) if result.is_match else ""
+                    text = await self._forward_to_upstream(self.forward_audio) if (
+                        result.is_match or not self.require_speaker_match
+                    ) else ""
                     await self.write_event(Transcript(text=text).event())
                 return True
 
@@ -310,6 +331,44 @@ class IdentityProxyTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(handler.forwarded, [])
         self.assertEqual(event.data["text"], "")
         self.assertNotIn("voice_match", event.data)
+
+    async def test_unmatched_mode_is_request_local_and_never_a_speaker_identity(self):
+        from wyoming.audio import AudioStart
+        handler = self.handler(accepted=False)
+        for mode, flag, required in (
+            (IDENTITY_MODE, True, False), (None, True, True),
+            (IDENTITY_MODE, False, True), (IDENTITY_MODE, "true", True),
+        ):
+            with self.subTest(mode=mode, flag=flag):
+                start = AudioStart(rate=16000, width=2, channels=1).event()
+                start.data.update(
+                    voice_match_identity=mode, voice_match_transcribe_unmatched=flag,
+                )
+                await handler.handle_event(start)
+                self.assertEqual(handler.require_speaker_match, required)
+                self.assertIsNone(handler._identity_metadata)
+
+    async def test_unmatched_speech_transcribes_without_identity_and_next_request_resets(self):
+        from wyoming.audio import AudioStart, AudioChunk, AudioStop
+        handler = self.handler(accepted=False)
+        start = AudioStart(rate=16000, width=2, channels=1).event()
+        start.data.update(
+            voice_match_identity=IDENTITY_MODE, voice_match_transcribe_unmatched=True,
+        )
+        with patch("proxy.assess_identity") as assess:
+            await handler.handle_event(start)
+            await handler.handle_event(AudioChunk(
+                audio=b"\x01\x00" * 160, rate=16000, width=2, channels=1,
+            ).event())
+            await handler.handle_event(AudioStop().event())
+        assess.assert_not_called()
+        self.assertEqual(handler.events[-1].data["text"], "spoken words")
+        self.assertNotIn("voice_match", handler.events[-1].data)
+        self.assertEqual(handler.events[-1].data["voice_match_identity"], IDENTITY_MODE)
+        handler.forwarded.clear()
+        event = await self.stream(handler, mode=None)
+        self.assertEqual(event.data["text"], "")
+        self.assertEqual(handler.forwarded, [])
 
     async def test_normal_endpoint_preserves_legacy_filter_without_extra_inference(self):
         handler = self.handler()

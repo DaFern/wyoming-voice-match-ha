@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.9
+
+- Add default-off `transcribe_unmatched` for the paired personalised connection:
+  send unmatched speech to Whisper as a neutral request instead of silently
+  rejecting it. Downstream guest/user permissions still govern every action.
+- Keep standalone filtering unchanged and reset the mode per request. Never
+  claim a recognised identity for unmatched speech or reuse the previous speaker.
+- Keep identity thresholds, pairing and enrolment unchanged. Background voices
+  can produce guest requests when enabled; use a downstream authorisation layer.
+- The matching Codex update provides local time/closing replies and contextual
+  permission denials; it requires its own deployment and Core restart.
+
 ## 0.4.8
 
 - Add privacy-safe recognition failure reasons to distinguish speaker rejection,

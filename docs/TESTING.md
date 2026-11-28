@@ -6,6 +6,11 @@ accuracy, all Companion behaviour or clean-install readiness.
 
 ## Run checks
 
+The transcribe-first source revision passed **238 tests with four built-image
+skips**. New synthetic checks cover explicit personalised-only opt-in, neutral
+transcription with no speaker identity/inference, and per-request reset back to
+standalone filtering. Physical speaker/background acceptance is still pending.
+
 From the repository root, in a disposable development environment:
 
 ```sh

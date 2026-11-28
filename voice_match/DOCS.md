@@ -1,6 +1,6 @@
 # Installation and operation
 
-The add-on baseline is **0.4.8**; check the installed build rather than inferring
+The add-on baseline is **0.4.9**; check the installed build rather than inferring
 it from these source docs. For the combined integration, see
 [Codex Multi Assist installation/beta policy](https://github.com/DaFern/ha-codex-multi-assist/blob/main/docs/INSTALLATION.md)
 and [acceptance/rollback gates](https://github.com/DaFern/ha-codex-multi-assist/blob/main/docs/BETA_ACCEPTANCE.md).
@@ -40,6 +40,26 @@ This diagnostic update is not installed merely by editing the checkout. It
 requires a separately approved app rebuild/deployment and app restart, not a
 Home Assistant Core restart. Existing `empty_transcript` logs cannot be
 retroactively classified. No audio is saved for these diagnostics.
+
+## Transcribe first, authorise afterwards
+
+`transcribe_unmatched` defaults to `false`. With it enabled, only the enabled
+personalised connection requests neutral transcription on its private worker
+connection. Unmatched speech is forwarded intact to ordinary Whisper without
+speaker extraction or a claimed identity. Matched speech retains the existing
+extraction and independent identity assessment. The standalone filtering endpoint
+does not request this mode. The mode resets on every audio request.
+
+Use this only with a downstream authorisation layer, such as the protected Codex
+satellite route: a neutral packet receives the configured guest role, never the
+last speaker's identity or private context. TV and other voices can now produce
+guest requests. No permissions, identity thresholds, pairing keys, recording or
+enrolment behaviour are changed. Lowering the separate speech acceptance
+threshold changes acoustic filtering, not the identity/permission decision.
+
+This option needs the 0.4.9 app build and an app restart. Public time/closing
+replies and contextual permission denials additionally need the matching Codex
+source update and a Core restart. A build number is not physical acceptance.
 
 ## Before installing
 

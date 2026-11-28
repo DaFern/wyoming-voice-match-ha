@@ -10,7 +10,7 @@ guarantee TV/background removal, authenticate people or fix phone end-of-speech 
 
 | Component | Purpose | Requirements |
 | --- | --- | --- |
-| Wyoming Voice Match app | Filtering, voice profiles, learning storage and paired endpoints | Add-on baseline **0.4.8**; amd64 HAOS; locally built image |
+| Wyoming Voice Match app | Filtering, voice profiles, learning storage and paired endpoints | Add-on baseline **0.4.9**; amd64 HAOS; locally built image |
 | [Codex Multi Assist](https://github.com/DaFern/ha-codex-multi-assist) | One custom integration with independent Codex assistants and Voice Match learning entries | Source **0.7.0** plus exact commit; Codex HA 2026.6+, learning/direct Voice Match HA 2026.10+ |
 | Ordinary Wyoming Whisper | Transcribes filtered speech and learning control turns | Existing working service |
 | Piper or supported TTS | Assistant replies and learning prompts | Existing working service |
@@ -45,6 +45,13 @@ personalisation key and enable the endpoint. On the Codex entry choose **Configu
 → Voice Match**, enter the internal hostname, **10352** and that same key. Select
 **Voice Match** STT with a Codex agent from the paired entry and your usual TTS.
 Personal instructions are optional: recognised names also work without them.
+
+For authorisation after transcription, explicitly enable the app option
+`transcribe_unmatched` with the protected Codex/RBAC satellite route. Unmatched
+speech is sent to Whisper and labelled neutral, not assigned to the previous
+speaker. Existing guest permissions govern actions; this setting grants none.
+TV/background speech may also produce guest requests. Default is off, and the
+standalone filtering endpoint remains unchanged.
 
 Identity is assessed independently on the PCM sent to Whisper. Incomplete,
 conflicting, uncertain or unassigned matches remain neutral. Conversation scope
